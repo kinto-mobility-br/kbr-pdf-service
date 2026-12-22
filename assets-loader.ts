@@ -28,6 +28,8 @@ function assetsRoot(): string {
   const dir = typeof __dirname !== 'undefined'
     ? __dirname
     : dirname(fileURLToPath(import.meta.url));
+  const packageAssets = join(dir, '..', 'assets');
+  if (existsSync(packageAssets)) return packageAssets;
   return join(dir, 'assets');
 }
 

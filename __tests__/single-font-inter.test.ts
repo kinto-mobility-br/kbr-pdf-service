@@ -5,6 +5,10 @@ import { loadFont, loadFallbackFont } from '../assets-loader.js';
 import { getFallbackSizeScale, textsNeedFallback } from '../components/text-fallback.js';
 import { extractTextRuns, findRun } from './pdf-fonts.js';
 import { buildFullReport } from './single-font-fixture.js';
+import { mkdtempSync, rmSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const WEIGHTS = ['regular', 'light', 'book', 'semibold', 'bold'] as const;
 
@@ -66,6 +70,28 @@ describe('VER030 (RNF007, CA019): fonte única Inter em todos os PDFs', () => {
       const font = createFontkitFont(loadFont(weight));
       const missing = [...required].filter((char) => !font.hasGlyphForCodePoint(char.codePointAt(0)!));
       expect(missing, `peso ${weight}`).toEqual([]);
+    }
+  });
+
+  it('BUG assets: carrega fontes também quando o módulo está compilado em dist sem cwd/assets', () => {
+    const originalCwd = process.cwd();
+    const root = mkdtempSync(join(tmpdir(), 'pdf-assets-'));
+    const dist = join(root, 'dist');
+    const cwd = join(root, 'cwd');
+    mkdirSync(dist);
+    mkdirSync(cwd);
+    copyFileSync(join(originalCwd, 'dist/assets-loader.js'), join(dist, 'assets-loader.js'));
+    cpSync(join(originalCwd, 'assets'), join(root, 'assets'), { recursive: true });
+    try {
+      const probe = spawnSync(
+        process.execPath,
+        ['--input-type=module', '-e', `const m=await import(${JSON.stringify(`file://${join(dist, 'assets-loader.js')}`)}); process.stdout.write(String(m.loadFont('regular').length))`],
+        { cwd, encoding: 'utf8' },
+      );
+      expect(probe.status, probe.stderr).toBe(0);
+      expect(Number(probe.stdout)).toBeGreaterThan(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });
