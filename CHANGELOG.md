@@ -3,6 +3,14 @@
 Histórico de mudanças deste repositório. Entradas são organizadas por data
 (mais recente no topo).
 
+## 2026-12-22 — Correção da resolução de assets em pacote instalado
+
+- **`assetsRoot` agora suporta o pacote compilado**: quando não há `cwd/assets`, procura
+  primeiro `<package>/assets` a partir de `dist/` e só então usa o fallback local legado.
+  Isso corrige geração de PDF/SVG em consumidores instalados via Git sem copiar assets para `dist/`.
+- **Guard anti-reincidência**: teste cria um pacote temporário apenas com `dist/` e `assets/`
+  na raiz e prova que fontes são carregadas sem depender de `cwd`.
+
 ## 2026-11-12 — Documentação consolidada em `docs.html` com diagrama Archify
 
 - **`docs.html` consolidado** (ADR-0030): README, `USAGE.md` e este CHANGELOG passam a ser
